@@ -6,8 +6,8 @@ import 'services/auth_service.dart';
 import 'pages/auth_page.dart';
 import 'pages/home_page.dart';
 import 'pages/profile_page.dart';
+import 'pages/ride_history_page.dart';
 import 'pages/settings_page.dart';
-import 'pages/trips_page.dart';
 import 'theme/app_theme.dart';
 import 'widgets/rider_tab_bar.dart';
 
@@ -144,7 +144,7 @@ class _RiderTabsState extends State<RiderTabs> {
         index: _tab == 3 ? 2 : _tab,
         children: [
           const HomePage(),
-          TripsPage(onBookRide: () => setState(() => _tab = 0)),
+          const RideHistoryPage(),
           ProfilePage(onOpenSettings: _openSettings),
         ],
       ),
