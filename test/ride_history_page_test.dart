@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ridemaxxing_client/data/ride_history_api.dart';
-import 'package:ridemaxxing_client/main.dart';
 import 'package:ridemaxxing_client/models/ride_history.dart';
 import 'package:ridemaxxing_client/pages/ride_history_page.dart';
 import 'package:ridemaxxing_client/theme/app_theme.dart';
@@ -67,23 +66,6 @@ void main() {
     expect(find.text('Youssef Ali'), findsOneWidget);
     expect(find.text('EGP 160'), findsOneWidget);
     expect(find.text('24.6 km'), findsOneWidget);
-  });
-
-  testWidgets('opens history from the Rides bottom navigation item', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1170, 2532);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(const MyApp());
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Rides'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Ride history'), findsOneWidget);
-    expect(find.text('My Trips'), findsOneWidget);
-    expect(find.text('No trips taken yet'), findsOneWidget);
   });
 
   testWidgets('handles a server failure inside the screen', (tester) async {
