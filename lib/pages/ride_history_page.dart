@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/ride_history_data.dart';
+import '../data/ride_history_api.dart';
 import '../models/ride_history.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_header.dart';
@@ -9,8 +9,12 @@ import '../widgets/ride_history_card.dart';
 
 enum RideHistoryView { trips, drives }
 
+typedef RideHistoryLoader = Future<RideHistoryData> Function();
+
 class RideHistoryPage extends StatefulWidget {
-  const RideHistoryPage({super.key});
+  const RideHistoryPage({this.loadHistory = fetchRideHistory, super.key});
+
+  final RideHistoryLoader loadHistory;
 
   @override
   State<RideHistoryPage> createState() => _RideHistoryPageState();
@@ -18,27 +22,46 @@ class RideHistoryPage extends StatefulWidget {
 
 class _RideHistoryPageState extends State<RideHistoryPage> {
   RideHistoryView _view = RideHistoryView.trips;
-  late List<PassengerRide> _trips;
-  late List<DriverRide> _drives;
+  List<PassengerRide> _trips = const [];
+  List<DriverRide> _drives = const [];
+  bool _loading = true;
+  bool _loadFailed = false;
 
   @override
   void initState() {
     super.initState();
-    _loadMockHistory();
+    _loadHistory();
   }
 
-  void _loadMockHistory() {
-    _trips = [...passengerRideHistory]
-      ..sort((a, b) => b.departureAt.compareTo(a.departureAt));
-    _drives = [...driverRideHistory]
-      ..sort((a, b) => b.departureAt.compareTo(a.departureAt));
+  Future<void> _loadHistory({bool showLoading = true}) async {
+    if (showLoading && mounted) {
+      setState(() {
+        _loading = true;
+        _loadFailed = false;
+      });
+    }
+    try {
+      final history = await widget.loadHistory();
+      if (!mounted) return;
+      setState(() {
+        _trips = [...history.passengerRides]
+          ..sort((a, b) => b.departureAt.compareTo(a.departureAt));
+        _drives = [...history.driverRides]
+          ..sort((a, b) => b.departureAt.compareTo(a.departureAt));
+        _loading = false;
+        _loadFailed = false;
+      });
+    } catch (error) {
+      debugPrint('[RideMaxxing] Loading ride history failed: $error');
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadFailed = true;
+      });
+    }
   }
 
-  Future<void> _refresh() async {
-    await Future<void>.delayed(const Duration(milliseconds: 350));
-    if (!mounted) return;
-    setState(_loadMockHistory);
-  }
+  Future<void> _refresh() => _loadHistory(showLoading: false);
 
   @override
   Widget build(BuildContext context) {
@@ -78,8 +101,14 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
               duration: const Duration(milliseconds: 220),
               switchInCurve: Curves.easeOut,
               switchOutCurve: Curves.easeIn,
-              child: items.isEmpty
-                  ? _EmptyHistory(view: _view, onRefresh: _refresh)
+              child: _loading
+                  ? const _HistoryLoading()
+                  : items.isEmpty
+                  ? _EmptyHistory(
+                      view: _view,
+                      onRefresh: _refresh,
+                      failed: _loadFailed,
+                    )
                   : RefreshIndicator(
                       key: ValueKey(_view),
                       color: c.primary,
@@ -103,6 +132,22 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HistoryLoading extends StatelessWidget {
+  const _HistoryLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Center(
+      key: const ValueKey('history-loading'),
+      child: SizedBox.square(
+        dimension: 24,
+        child: CircularProgressIndicator(strokeWidth: 2.5, color: c.primary),
       ),
     );
   }
@@ -204,10 +249,15 @@ class _Segment extends StatelessWidget {
 }
 
 class _EmptyHistory extends StatelessWidget {
-  const _EmptyHistory({required this.view, required this.onRefresh});
+  const _EmptyHistory({
+    required this.view,
+    required this.onRefresh,
+    required this.failed,
+  });
 
   final RideHistoryView view;
   final Future<void> Function() onRefresh;
+  final bool failed;
 
   @override
   Widget build(BuildContext context) {
@@ -226,13 +276,21 @@ class _EmptyHistory extends StatelessWidget {
             child: Column(
               children: [
                 Icon(
-                  trips ? Icons.luggage_outlined : Icons.route_outlined,
+                  failed
+                      ? Icons.cloud_off_outlined
+                      : trips
+                      ? Icons.luggage_outlined
+                      : Icons.route_outlined,
                   size: 40,
                   color: c.muted,
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  trips ? 'No trips taken yet' : 'No rides offered yet',
+                  failed
+                      ? 'Ride history unavailable'
+                      : trips
+                      ? 'No trips taken yet'
+                      : 'No rides offered yet',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 18,
@@ -242,7 +300,9 @@ class _EmptyHistory extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  trips
+                  failed
+                      ? 'Pull down to try loading it again.'
+                      : trips
                       ? 'Your passenger trips will appear here.'
                       : 'The rides you host will appear here.',
                   textAlign: TextAlign.center,
