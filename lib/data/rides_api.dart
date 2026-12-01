@@ -1,92 +1,114 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../models/ride.dart';
 
-/// Rides heading from [from] to [to] around [time] with at least [seats] free.
+/// Signature of a ride search, so screens can take a fake in tests.
+typedef RideSearch =
+    Future<List<Ride>> Function({
+      required String from,
+      required String to,
+      required TimeOfDay time,
+      required int seats,
+    });
+
+/// How far before and after the requested time a departure still counts.
+const _earliest = Duration(hours: 1);
+const _latest = Duration(hours: 3);
+
+/// Lowercased, whitespace-collapsed form used for `toKey` / `fromKey`.
+String placeKey(String place) =>
+    place.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
+/// Rides in the Firestore `rides` collection heading to [to], leaving today
+/// within [_earliest]/[_latest] of [time], with at least [seats] free.
 ///
-/// The backend doesn't exist yet, so this returns sample rides. Swap the body
-/// for the real request (and `Ride.fromJson`) once the endpoint is up.
+/// Each ride document looks like:
+/// ```
+/// rides/{id}
+///   from, to            String  display names
+///   fromKey, toKey      String  placeKey(from) / placeKey(to)
+///   pickup, dropoff     String
+///   departureAt         Timestamp
+///   arrivalAt           Timestamp
+///   driverName          String
+///   rating              number
+///   car                 String
+///   seatsLeft           int
+///   price               int
+///   instantBook, petsOk, womanDriver   bool (optional)
+/// ```
+///
+/// Only `toKey` is queried server side so no composite index is needed; the
+/// time window, origin and seat checks run on the client.
 Future<List<Ride>> searchRides({
   required String from,
   required String to,
   required TimeOfDay time,
   required int seats,
+  FirebaseFirestore? firestore,
 }) async {
   try {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    return _sampleRides.where((r) => r.seatsLeft >= seats).toList();
+    final db = firestore ?? FirebaseFirestore.instance;
+    final snap = await db
+        .collection('rides')
+        .where('toKey', isEqualTo: placeKey(to))
+        .get();
+
+    final now = DateTime.now();
+    final target = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      time.hour,
+      time.minute,
+    );
+    final start = target.subtract(_earliest);
+    final end = target.add(_latest);
+    final fromKey = placeKey(from);
+    final anyOrigin = fromKey.isEmpty || fromKey == 'current location';
+
+    final rides = <Ride>[];
+    for (final doc in snap.docs) {
+      final data = doc.data();
+      final ride = _rideFromDoc(doc.id, data);
+      if (ride == null) continue;
+      final dep = (data['departureAt'] as Timestamp).toDate();
+      if (dep.isBefore(start) || dep.isAfter(end)) continue;
+      if (ride.seatsLeft < seats) continue;
+      if (!anyOrigin && data['fromKey'] != fromKey) continue;
+      rides.add(ride);
+    }
+    return rides;
   } catch (e) {
     debugPrint('[RideMaxxing] Searching rides failed: $e');
     rethrow;
   }
 }
 
-const _sampleRides = [
-  Ride(
-    id: 'r1',
-    departure: TimeOfDay(hour: 7, minute: 45),
-    arrival: TimeOfDay(hour: 8, minute: 20),
-    pickup: 'Maple Ave and 5th',
-    dropoff: 'City Hall',
-    driverName: 'Sara K.',
-    rating: 4.9,
-    car: 'Toyota Corolla',
-    seatsLeft: 2,
-    price: 6,
-    instantBook: true,
-    womanDriver: true,
-  ),
-  Ride(
-    id: 'r2',
-    departure: TimeOfDay(hour: 7, minute: 55),
-    arrival: TimeOfDay(hour: 8, minute: 35),
-    pickup: 'Oak St station',
-    dropoff: 'Market Square',
-    driverName: 'Omar M.',
-    rating: 4.7,
-    car: 'Hyundai Elantra',
-    seatsLeft: 1,
-    price: 5,
-    instantBook: true,
-    petsOk: true,
-  ),
-  Ride(
-    id: 'r3',
-    departure: TimeOfDay(hour: 8, minute: 0),
-    arrival: TimeOfDay(hour: 8, minute: 40),
-    pickup: 'Maple Ave library',
-    dropoff: 'City Hall',
-    driverName: 'Jesse B.',
-    rating: 4.8,
-    car: 'Ford Ranger',
-    seatsLeft: 3,
-    price: 5,
-    petsOk: true,
-  ),
-  Ride(
-    id: 'r4',
-    departure: TimeOfDay(hour: 8, minute: 15),
-    arrival: TimeOfDay(hour: 8, minute: 45),
-    pickup: 'Your door',
-    dropoff: 'Downtown office',
-    driverName: 'Lina R.',
-    rating: 5.0,
-    car: 'Honda Civic',
-    seatsLeft: 1,
-    price: 9,
-    instantBook: true,
-    womanDriver: true,
-  ),
-  Ride(
-    id: 'r5',
-    departure: TimeOfDay(hour: 8, minute: 30),
-    arrival: TimeOfDay(hour: 9, minute: 5),
-    pickup: 'Pine St and 2nd',
-    dropoff: 'Central Station',
-    driverName: 'Marco D.',
-    rating: 4.6,
-    car: 'Kia Niro',
-    seatsLeft: 2,
-    price: 4,
-  ),
-];
+/// Maps a ride document, or returns null (and logs) if it's malformed so one
+/// bad document doesn't blank the whole list.
+Ride? _rideFromDoc(String id, Map<String, dynamic> d) {
+  try {
+    TimeOfDay clockOf(String key) =>
+        TimeOfDay.fromDateTime((d[key] as Timestamp).toDate());
+    return Ride(
+      id: id,
+      departure: clockOf('departureAt'),
+      arrival: clockOf('arrivalAt'),
+      pickup: d['pickup'] as String,
+      dropoff: d['dropoff'] as String,
+      driverName: d['driverName'] as String,
+      rating: (d['rating'] as num).toDouble(),
+      car: d['car'] as String,
+      seatsLeft: (d['seatsLeft'] as num).toInt(),
+      price: (d['price'] as num).toInt(),
+      instantBook: d['instantBook'] as bool? ?? false,
+      petsOk: d['petsOk'] as bool? ?? false,
+      womanDriver: d['womanDriver'] as bool? ?? false,
+    );
+  } catch (e) {
+    debugPrint('[RideMaxxing] Skipping malformed ride $id: $e');
+    return null;
+  }
+}

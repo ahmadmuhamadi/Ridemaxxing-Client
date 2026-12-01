@@ -7,6 +7,7 @@ import '../widgets/glass.dart';
 import '../widgets/map_background.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/ride_card.dart';
+import '../widgets/ride_card_skeleton.dart';
 import 'ride_details_page.dart';
 
 enum _Sort { earliest, cheapest }
@@ -33,12 +34,16 @@ class ResultsPage extends StatefulWidget {
     required this.to,
     required this.time,
     required this.seats,
+    this.search = searchRides,
     super.key,
   });
 
   final String from, to;
   final TimeOfDay time;
   final int seats;
+
+  /// Where rides come from. Defaults to Firestore; tests pass a fake.
+  final RideSearch search;
 
   @override
   State<ResultsPage> createState() => _ResultsPageState();
@@ -49,7 +54,7 @@ class _ResultsPageState extends State<ResultsPage> {
   _Sort _sort = _Sort.earliest;
   final _filters = <_Filter>{};
 
-  Future<List<Ride>> _search() => searchRides(
+  Future<List<Ride>> _search() => widget.search(
     from: widget.from,
     to: widget.to,
     time: widget.time,
@@ -218,7 +223,16 @@ class _ResultsPageState extends State<ResultsPage> {
       );
     }
     if (!snap.hasData) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+      return Semantics(
+        label: 'Loading rides',
+        child: ListView.separated(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(16, top + 25, 16, pad.bottom + 24),
+          itemCount: 4,
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          itemBuilder: (_, _) => const RideCardSkeleton(),
+        ),
+      );
     }
 
     final rides = _visible(snap.data!);
