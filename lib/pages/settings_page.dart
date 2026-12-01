@@ -1,29 +1,59 @@
 import 'package:flutter/material.dart';
 
-import '../theme/ride_colors.dart';
+import '../theme/app_theme.dart';
 import '../widgets/ride_app_bar.dart';
-import '../widgets/road_icon.dart';
-import '../widgets/settings_row.dart';
+import '../widgets/settings_page_widgets.dart';
 
-/// Opened from Profile; no tab bar, back arrow returns to Profile.
-class SettingsPage extends StatelessWidget {
+/// Settings opened from the profile page.
+class SettingsPage extends StatefulWidget {
   const SettingsPage({
     required this.onBack,
     required this.onSignOut,
+    required this.themeMode,
+    required this.onThemeModeChanged,
     super.key,
   });
 
   final VoidCallback onBack;
   final VoidCallback onSignOut;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  late ThemeMode _themeMode;
+  String _distance = 'km';
+  bool _rideUpdates = true;
+  bool _messages = true;
+  bool _deals = false;
+  bool _shareTrips = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _themeMode = widget.themeMode;
+  }
+
+  @override
+  void didUpdateWidget(covariant SettingsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.themeMode != widget.themeMode) {
+      _themeMode = widget.themeMode;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
-      backgroundColor: RideColors.paper,
+      backgroundColor: colors.bg,
       appBar: RideAppBar(
         actionIcon: Icons.arrow_back,
         actionTooltip: 'Back to profile',
-        onAction: onBack,
+        onAction: widget.onBack,
       ),
       body: SafeArea(
         top: false,
@@ -31,111 +61,133 @@ class SettingsPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 14),
-              child: const Text(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+              child: Text(
                 'Settings',
                 style: TextStyle(
                   fontFamily: 'Overpass',
                   fontSize: 30,
-                  fontWeight: FontWeight.w400,
-                  color: RideColors.asphalt,
+                  fontWeight: FontWeight.w800,
+                  color: colors.ink,
                 ),
               ),
             ),
             Expanded(
-              child: Padding(
+              child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: RideColors.paper,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: RideColors.mustard, width: 1.5),
+                children: [
+                  SettingsSection(title: 'PREFERENCES', children: [
+                    SettingsPreferenceItem(
+                      icon: Icons.palette_outlined,
+                      title: 'Appearance',
+                      subtitle: 'System, light or dark',
+                      child: SettingsChoicePills(
+                        values: const ['System', 'Light', 'Dark'],
+                        selected: switch (_themeMode) {
+                          ThemeMode.system => 'System',
+                          ThemeMode.light => 'Light',
+                          ThemeMode.dark => 'Dark',
+                        },
+                        onChanged: (value) {
+                          final mode = switch (value) {
+                            'Light' => ThemeMode.light,
+                            'Dark' => ThemeMode.dark,
+                            _ => ThemeMode.system,
+                          };
+                          setState(() => _themeMode = mode);
+                          widget.onThemeModeChanged(mode);
+                        },
+                      ),
+                    ),
+                    SettingsPreferenceItem(
+                      icon: Icons.straighten,
+                      title: 'Distance',
+                      subtitle: 'Choose your preferred unit',
+                      child: SettingsChoicePills(
+                        values: const ['km', 'mi'],
+                        selected: _distance,
+                        onChanged: (value) => setState(() => _distance = value),
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 14),
+                  SettingsSection(title: 'NOTIFICATIONS', children: [
+                    SettingsSwitchItem(
+                      icon: Icons.directions_car_outlined,
+                      title: 'Ride updates',
+                      value: _rideUpdates,
+                      onChanged: (value) =>
+                          setState(() => _rideUpdates = value),
+                    ),
+                    SettingsSwitchItem(
+                      icon: Icons.chat_bubble_outline,
+                      title: 'Messages',
+                      value: _messages,
+                      onChanged: (value) => setState(() => _messages = value),
+                    ),
+                    SettingsSwitchItem(
+                      icon: Icons.local_offer_outlined,
+                      title: 'Deals',
+                      value: _deals,
+                      onChanged: (value) => setState(() => _deals = value),
+                      last: true,
+                    ),
+                  ]),
+                  const SizedBox(height: 14),
+                  SettingsSection(title: 'SAFETY & PRIVACY', children: [
+                    SettingsActionItem(
+                      icon: Icons.shield_outlined,
+                      title: 'Privacy',
+                      onTap: () => _showComingSoon('Privacy settings'),
+                    ),
+                    SettingsActionItem(
+                      icon: Icons.emergency_outlined,
+                      title: 'Emergency contacts',
+                      onTap: () => _showComingSoon('Emergency contacts'),
+                    ),
+                    SettingsSwitchItem(
+                      icon: Icons.share_outlined,
+                      title: 'Share trips automatically',
+                      value: _shareTrips,
+                      onChanged: (value) => setState(() => _shareTrips = value),
+                      last: true,
+                    ),
+                  ]),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    height: 54,
+                    child: OutlinedButton.icon(
+                      onPressed: widget.onSignOut,
+                      icon: Icon(Icons.logout, color: colors.danger),
+                      label: Text(
+                        'Log out',
+                        style: TextStyle(
+                          fontFamily: 'WorkSans',
+                          fontWeight: FontWeight.w800,
+                          color: colors.danger,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: colors.surface,
+                        side: BorderSide(color: colors.line),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: SettingsRow(
-                          leading: Image.asset(
-                            'assets/images/settings/edit_profile.png',
-                            width: 24,
-                            height: 24,
-                            fit: BoxFit.contain,
-                          ),
-                          label: 'Edit Profile',
-                          onTap: () {},
-                        ),
-                      ),
-                      Expanded(
-                        child: SettingsRow(
-                          leading: Image.asset(
-                            'assets/images/settings/privacy_security.png',
-                            width: 24,
-                            height: 24,
-                            fit: BoxFit.contain,
-                          ),
-                          label: 'Privacy & Security',
-                          onTap: () {},
-                        ),
-                      ),
-                      Expanded(
-                        child: SettingsRow(
-                          leading: const RoadIcon(
-                            width: 22,
-                            height: 24,
-                            color: RideColors.asphalt,
-                          ),
-                          label: 'Saved Locations',
-                          onTap: () {},
-                        ),
-                      ),
-                      Expanded(
-                        child: SettingsRow(
-                          leading: Image.asset(
-                            'assets/images/settings/languages.png',
-                            width: 24,
-                            height: 24,
-                            fit: BoxFit.contain,
-                          ),
-                          label: 'Languages',
-                          onTap: () {},
-                        ),
-                      ),
-                      Expanded(
-                        child: SettingsRow(
-                          leading: Image.asset(
-                            'assets/images/settings/about.png',
-                            width: 24,
-                            height: 24,
-                            fit: BoxFit.contain,
-                          ),
-                          label: 'About',
-                          onTap: () {},
-                        ),
-                      ),
-                      Expanded(
-                        child: SettingsRow(
-                          leading: Image.asset(
-                            'assets/images/settings/logout.png',
-                            width: 24,
-                            height: 24,
-                            fit: BoxFit.contain,
-                          ),
-                          label: 'Log out',
-                          textColor: RideColors.logout,
-                          showChevron: false,
-                          hasBottomBorder: false,
-                          onTap: onSignOut,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                ],
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  void _showComingSoon(String label) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('$label will be available soon.')));
   }
 }

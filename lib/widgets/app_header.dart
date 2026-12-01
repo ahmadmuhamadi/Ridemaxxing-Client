@@ -7,12 +7,14 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   const AppHeader({
     this.avatar = false,
     this.initials,
+    this.actionIcon,
     this.onAvatar,
     super.key,
   });
 
   final bool avatar;
   final String? initials;
+  final IconData? actionIcon;
   final VoidCallback? onAvatar;
 
   @override
@@ -48,7 +50,9 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
                     child: SizedBox.square(
                       dimension: 42,
                       child: Center(
-                        child: initials == null
+                        child: actionIcon != null
+                            ? Icon(actionIcon, size: 19, color: c.ink)
+                            : initials == null
                             ? Icon(Icons.person_outline, size: 20, color: c.ink)
                             : Text(
                                 initials!,
