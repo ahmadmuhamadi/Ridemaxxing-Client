@@ -1,170 +1,165 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
-import '../widgets/app_header.dart';
-import '../widgets/glass.dart';
-import '../widgets/initials_avatar.dart';
+import '../widgets/map_background.dart';
 import '../widgets/profile_page_widgets.dart';
+import 'ride_history_page.dart';
 
-class ProfilePage extends StatelessWidget {
-  const ProfilePage({required this.onOpenSettings, super.key});
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({
+    required this.onOpenSettings,
+    this.onOpenRideHistory,
+    this.onSwitchToDriving,
+    super.key,
+  });
 
   final VoidCallback onOpenSettings;
+  final VoidCallback? onOpenRideHistory;
+  final VoidCallback? onSwitchToDriving;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Scaffold(
-      appBar: AppHeader(
-        avatar: true,
-        initials: 'WW',
-        actionIcon: Icons.settings_outlined,
-        onAvatar: onOpenSettings,
-      ),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          12,
-          16,
-          MediaQuery.paddingOf(context).bottom + 112,
-        ),
-        children: [
-          Text(
-            'Your profile',
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -.5,
-              color: c.ink,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Glass(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                const InitialsAvatar('WW', size: 58),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Walter W.',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: c.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Member since 2021',
-                        style: TextStyle(fontSize: 13, color: c.muted),
-                      ),
-                      const SizedBox(height: 9),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c.goldSoft,
-                          borderRadius: BorderRadius.circular(Radii.pill),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.star_rounded, size: 15, color: c.gold),
-                            const SizedBox(width: 4),
-                            Text(
-                              '4.8 rider rating',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: c.ink,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Settings',
-                  onPressed: onOpenSettings,
-                  icon: Icon(Icons.more_horiz, color: c.muted),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Glass(
-            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-            child: const Row(
-              children: [
-                ProfileStat(value: '131', label: 'Rides'),
-                ProfileStat(value: '45', label: 'Places'),
-                ProfileStat(value: '3,350', label: 'EGP / mo'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-          ProfileSectionHeading(
-            title: 'Saved places',
-            action: 'Add',
-            onAction: () => _showNotAvailable(context, 'Adding a saved place'),
-          ),
-          const SizedBox(height: 10),
-          Glass(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: const [
-                SavedPlaceTile(icon: Icons.home_outlined, label: 'Home'),
-                SizedBox(width: 8),
-                SavedPlaceTile(icon: Icons.park_outlined, label: 'Park'),
-                SizedBox(width: 8),
-                SavedPlaceTile(icon: Icons.beach_access_outlined, label: 'Beach'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-          Text(
-            'Your activity',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: c.ink,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Glass(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Column(
-              children: [
-                ProfileActionLink(
-                  icon: Icons.route_outlined,
-                  title: 'Ride history',
-                  onTap: () => _showNotAvailable(context, 'Ride history'),
-                ),
-                Divider(height: 1, color: c.line),
-                ProfileActionLink(
-                  icon: Icons.credit_card_outlined,
-                  title: 'Payment methods',
-                  onTap: () => _showNotAvailable(context, 'Payment methods'),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  String _name = 'Ahmed M.';
+  final List<SavedPlaceItem> _savedPlaces = [
+    const SavedPlaceItem(
+      icon: Icons.home_outlined,
+      label: 'Home',
+      address: 'Maple Ave',
+    ),
+    const SavedPlaceItem(
+      icon: Icons.work_outline,
+      label: 'Office',
+      address: 'Downtown, near City Hall',
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCurrentUserName();
+  }
+
+  void _loadCurrentUserName() {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      final displayName = user?.displayName?.trim();
+      if (displayName != null && displayName.isNotEmpty) {
+        _name = displayName;
+      }
+    } catch (_) {
+      // Firebase may not be initialized in isolated widget tests.
+    }
+  }
+
+  String get _initials {
+    final parts = _name.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty || parts.first.isEmpty) return 'U';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  void _openRideHistory() {
+    if (widget.onOpenRideHistory != null) {
+      widget.onOpenRideHistory!();
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const RideHistoryPage()),
     );
   }
 
-  static void _showNotAvailable(BuildContext context, String feature) {
+  Future<void> _openEditNameDialog() async {
+    final updated = await showDialog<String>(
+      context: context,
+      builder: (_) => EditProfileNameDialog(initialName: _name),
+    );
+
+    if (updated == null || updated.isEmpty) return;
+    setState(() => _name = updated);
+    try {
+      await FirebaseAuth.instance.currentUser?.updateDisplayName(updated);
+    } catch (_) {
+      // Ignore if offline or running without Firebase.
+    }
+  }
+
+  Future<void> _openAddPlaceSheet() async {
+    final created = await showModalBottomSheet<SavedPlaceItem>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const AddPlaceSheet(),
+    );
+
+    if (created != null && mounted) {
+      setState(() => _savedPlaces.add(created));
+    }
+  }
+
+  void _showNotAvailable(String feature) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('$feature will be available soon.')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        const MapBackground(),
+        Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Column(
+            children: [
+              ProfileTopBar(onOpenSettings: widget.onOpenSettings),
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    10,
+                    16,
+                    MediaQuery.paddingOf(context).bottom + 112,
+                  ),
+                  children: [
+                    ProfileAccountCard(
+                      name: _name,
+                      initials: _initials,
+                      onEditName: _openEditNameDialog,
+                    ),
+                    const SizedBox(height: 14),
+                    SwitchToDrivingCard(
+                      onTap: widget.onSwitchToDriving ??
+                          () => _showNotAvailable('Driver Today'),
+                    ),
+                    const SizedBox(height: 20),
+                    const ProfileSectionTitle('Upcoming'),
+                    const SizedBox(height: 8),
+                    UpcomingRideCard(onTap: _openRideHistory),
+                    const SizedBox(height: 20),
+                    const ProfileSectionTitle('Saved places'),
+                    const SizedBox(height: 8),
+                    SavedPlacesCard(
+                      places: _savedPlaces,
+                      onPlaceTap: (place) => _showNotAvailable(place.label),
+                      onAddPlace: _openAddPlaceSheet,
+                    ),
+                    const SizedBox(height: 14),
+                    ProfileActivityCard(
+                      onOpenRideHistory: _openRideHistory,
+                      onOpenPaymentMethods: () =>
+                          _showNotAvailable('Payment methods'),
+                      onOpenHelp: () => _showNotAvailable('Help center'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

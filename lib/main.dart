@@ -169,7 +169,10 @@ class _RiderTabsState extends State<RiderTabs> {
         children: [
           const HomePage(),
           const RideHistoryPage(),
-          ProfilePage(onOpenSettings: _openSettings),
+          ProfilePage(
+            onOpenSettings: _openSettings,
+            onOpenRideHistory: () => setState(() => _tab = 1),
+          ),
         ],
       ),
     );
