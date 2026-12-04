@@ -7,12 +7,16 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   const AppHeader({
     this.avatar = false,
     this.initials,
+    this.actionIcon,
+    this.actionTooltip,
     this.onAvatar,
     super.key,
   });
 
   final bool avatar;
   final String? initials;
+  final IconData? actionIcon;
+  final String? actionTooltip;
   final VoidCallback? onAvatar;
 
   @override
@@ -41,23 +45,35 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
               ),
               const Spacer(),
               if (avatar)
-                GestureDetector(
-                  onTap: onAvatar,
-                  child: Glass(
-                    radius: 22,
-                    child: SizedBox.square(
-                      dimension: 42,
-                      child: Center(
-                        child: initials == null
-                            ? Icon(Icons.person_outline, size: 20, color: c.ink)
-                            : Text(
-                                initials!,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
+                Tooltip(
+                  message: actionTooltip ??
+                      (actionIcon == Icons.settings_outlined
+                          ? 'Settings'
+                          : 'Profile'),
+                  child: GestureDetector(
+                    onTap: onAvatar,
+                    child: Glass(
+                      radius: 22,
+                      child: SizedBox.square(
+                        dimension: 42,
+                        child: Center(
+                          child: actionIcon != null
+                              ? Icon(actionIcon, size: 19, color: c.ink)
+                              : initials == null
+                              ? Icon(
+                                  Icons.person_outline,
+                                  size: 20,
                                   color: c.ink,
+                                )
+                              : Text(
+                                  initials!,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: c.ink,
+                                  ),
                                 ),
-                              ),
+                        ),
                       ),
                     ),
                   ),
