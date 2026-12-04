@@ -52,6 +52,8 @@ void main() {
     expect(drivingTapped, isTrue);
 
     await tester.scrollUntilVisible(find.text('Ride history'), 200);
+    await tester.ensureVisible(find.text('Ride history'));
+    await tester.pumpAndSettle();
     expect(find.text('Ride history'), findsOneWidget);
     expect(find.text('Payment methods'), findsOneWidget);
     expect(find.text('Help'), findsOneWidget);

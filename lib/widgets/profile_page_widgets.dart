@@ -16,46 +16,6 @@ class SavedPlaceItem {
   final String address;
 }
 
-class ProfileTopBar extends StatelessWidget {
-  const ProfileTopBar({required this.onOpenSettings, super.key});
-
-  final VoidCallback onOpenSettings;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Glass(
-      radius: 0,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Profile',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.64,
-                    color: c.ink,
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: 'Settings',
-                onPressed: onOpenSettings,
-                icon: Icon(Icons.settings_outlined, color: c.ink, size: 24),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class ProfileSectionTitle extends StatelessWidget {
   const ProfileSectionTitle(this.text, {super.key});
 

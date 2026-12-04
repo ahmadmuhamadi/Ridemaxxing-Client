@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
-import '../widgets/ride_app_bar.dart';
+import '../widgets/app_header.dart';
 import '../widgets/settings_page_widgets.dart';
 
 /// Settings opened from the profile page.
@@ -50,10 +50,11 @@ class _SettingsPageState extends State<SettingsPage> {
     final colors = context.colors;
     return Scaffold(
       backgroundColor: colors.bg,
-      appBar: RideAppBar(
+      appBar: AppHeader(
+        avatar: true,
         actionIcon: Icons.arrow_back,
         actionTooltip: 'Back to profile',
-        onAction: widget.onBack,
+        onAvatar: widget.onBack,
       ),
       body: SafeArea(
         top: false,
@@ -65,9 +66,9 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Text(
                 'Settings',
                 style: TextStyle(
-                  fontFamily: 'Overpass',
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
                   color: colors.ink,
                 ),
               ),

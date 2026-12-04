@@ -1,6 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+import '../widgets/app_header.dart';
 import '../widgets/map_background.dart';
 import '../widgets/profile_page_widgets.dart';
 import 'ride_history_page.dart';
@@ -107,54 +109,65 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
+
     return Stack(
       children: [
         const MapBackground(),
         Scaffold(
           backgroundColor: Colors.transparent,
-          body: Column(
+          appBar: AppHeader(
+            avatar: true,
+            initials: _initials,
+            actionIcon: Icons.settings_outlined,
+            onAvatar: widget.onOpenSettings,
+          ),
+          body: ListView(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              10,
+              16,
+              MediaQuery.paddingOf(context).bottom + 112,
+            ),
             children: [
-              ProfileTopBar(onOpenSettings: widget.onOpenSettings),
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    10,
-                    16,
-                    MediaQuery.paddingOf(context).bottom + 112,
-                  ),
-                  children: [
-                    ProfileAccountCard(
-                      name: _name,
-                      initials: _initials,
-                      onEditName: _openEditNameDialog,
-                    ),
-                    const SizedBox(height: 14),
-                    SwitchToDrivingCard(
-                      onTap: widget.onSwitchToDriving ??
-                          () => _showNotAvailable('Driver Today'),
-                    ),
-                    const SizedBox(height: 20),
-                    const ProfileSectionTitle('Upcoming'),
-                    const SizedBox(height: 8),
-                    UpcomingRideCard(onTap: _openRideHistory),
-                    const SizedBox(height: 20),
-                    const ProfileSectionTitle('Saved places'),
-                    const SizedBox(height: 8),
-                    SavedPlacesCard(
-                      places: _savedPlaces,
-                      onPlaceTap: (place) => _showNotAvailable(place.label),
-                      onAddPlace: _openAddPlaceSheet,
-                    ),
-                    const SizedBox(height: 14),
-                    ProfileActivityCard(
-                      onOpenRideHistory: _openRideHistory,
-                      onOpenPaymentMethods: () =>
-                          _showNotAvailable('Payment methods'),
-                      onOpenHelp: () => _showNotAvailable('Help center'),
-                    ),
-                  ],
+              Text(
+                'Profile',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                  color: c.ink,
                 ),
+              ),
+              const SizedBox(height: 14),
+              ProfileAccountCard(
+                name: _name,
+                initials: _initials,
+                onEditName: _openEditNameDialog,
+              ),
+              const SizedBox(height: 14),
+              SwitchToDrivingCard(
+                onTap: widget.onSwitchToDriving ??
+                    () => _showNotAvailable('Driver Today'),
+              ),
+              const SizedBox(height: 20),
+              const ProfileSectionTitle('Upcoming'),
+              const SizedBox(height: 8),
+              UpcomingRideCard(onTap: _openRideHistory),
+              const SizedBox(height: 20),
+              const ProfileSectionTitle('Saved places'),
+              const SizedBox(height: 8),
+              SavedPlacesCard(
+                places: _savedPlaces,
+                onPlaceTap: (place) => _showNotAvailable(place.label),
+                onAddPlace: _openAddPlaceSheet,
+              ),
+              const SizedBox(height: 14),
+              ProfileActivityCard(
+                onOpenRideHistory: _openRideHistory,
+                onOpenPaymentMethods: () =>
+                    _showNotAvailable('Payment methods'),
+                onOpenHelp: () => _showNotAvailable('Help center'),
               ),
             ],
           ),
