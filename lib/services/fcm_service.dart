@@ -75,6 +75,11 @@ class FcmService {
 
   static final FcmService instance = FcmService._();
 
+  /// Optional Web Push VAPID key passed via `--dart-define=FCM_WEB_VAPID_KEY=...`.
+  static const String _webVapidKey = String.fromEnvironment(
+    'FCM_WEB_VAPID_KEY',
+  );
+
   /// Topic names matching the notification toggles in `SettingsPage`.
   static const String topicRideUpdates = 'ride_updates';
   static const String topicMessages = 'messages';
@@ -129,8 +134,10 @@ class FcmService {
     if (_initialized) return;
     _initialized = true;
 
-    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-    await _initLocalNotifications();
+    if (!kIsWeb) {
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+      await _initLocalNotifications();
+    }
 
     final granted = await requestPermission();
     if (!granted) {
@@ -138,11 +145,13 @@ class FcmService {
       return;
     }
 
-    await _messaging.setForegroundNotificationPresentationOptions(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
+    if (!kIsWeb) {
+      await _messaging.setForegroundNotificationPresentationOptions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+    }
 
     final token = await getToken();
     await saveTokenToUser(token);
@@ -215,7 +224,9 @@ class FcmService {
   /// Retrieves the current FCM registration token for this device.
   Future<String?> getToken() async {
     try {
-      _currentToken = await _messaging.getToken();
+      _currentToken = await _messaging.getToken(
+        vapidKey: kIsWeb && _webVapidKey.isNotEmpty ? _webVapidKey : null,
+      );
       return _currentToken;
     } catch (error) {
       debugPrint('FCM getToken failed: $error');
@@ -241,6 +252,11 @@ class FcmService {
 
   /// Removes the current device's FCM token from Firestore and deletes it.
   Future<void> removeTokenFromUser() async {
+    if (kIsWeb) {
+      _currentToken = null;
+      return;
+    }
+
     final uid = _auth.currentUser?.uid;
     final token = _currentToken;
 
@@ -429,6 +445,7 @@ class FcmService {
 
   /// Subscribes the device to an FCM topic.
   Future<void> subscribeToTopic(String topic) async {
+    if (kIsWeb) return;
     try {
       await _messaging.subscribeToTopic(topic);
     } catch (error) {
@@ -438,6 +455,7 @@ class FcmService {
 
   /// Unsubscribes the device from an FCM topic.
   Future<void> unsubscribeFromTopic(String topic) async {
+    if (kIsWeb) return;
     try {
       await _messaging.unsubscribeFromTopic(topic);
     } catch (error) {
