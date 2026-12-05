@@ -242,6 +242,7 @@ class FcmService {
     _currentToken = token;
     try {
       await _firestore.collection('users').doc(uid).set({
+        'uid': uid,
         'fcmTokens': FieldValue.arrayUnion([token]),
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
@@ -263,6 +264,7 @@ class FcmService {
     if (uid != null && token != null && token.isNotEmpty) {
       try {
         await _firestore.collection('users').doc(uid).set({
+          'uid': uid,
           'fcmTokens': FieldValue.arrayRemove([token]),
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
@@ -414,6 +416,7 @@ class FcmService {
     if (uid != null) {
       try {
         await _firestore.collection('users').doc(uid).set({
+          'uid': uid,
           'notificationPreferences': updated.toMap(),
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));

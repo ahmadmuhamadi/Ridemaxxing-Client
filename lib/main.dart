@@ -45,6 +45,7 @@ class _MyAppState extends State<MyApp> {
   final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
       GlobalKey<ScaffoldMessengerState>();
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  final GlobalKey<_RiderTabsState> _riderTabsKey = GlobalKey<_RiderTabsState>();
   ThemeMode _themeMode = ThemeMode.system;
   StreamSubscription<RemoteMessage>? _foregroundMessageSub;
   StreamSubscription<Map<String, dynamic>>? _notificationTapSub;
@@ -86,9 +87,15 @@ class _MyAppState extends State<MyApp> {
 
     switch (type) {
       case 'ride_update':
-        navigator.push(
-          MaterialPageRoute(builder: (_) => const RideHistoryPage()),
-        );
+        navigator.popUntil((route) => route.isFirst);
+        final tabsState = _riderTabsKey.currentState;
+        if (tabsState != null) {
+          tabsState.selectTab(1);
+        } else {
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const RideHistoryPage()),
+          );
+        }
       case 'message':
       case 'deal':
       default:
@@ -113,6 +120,7 @@ class _MyAppState extends State<MyApp> {
       themeMode: _themeMode,
       home: widget.firebaseReady
           ? AuthRouter(
+              riderTabsKey: _riderTabsKey,
               themeMode: _themeMode,
               onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
             )
@@ -122,8 +130,14 @@ class _MyAppState extends State<MyApp> {
 }
 
 class AuthRouter extends StatelessWidget {
-  const AuthRouter({required this.themeMode, required this.onThemeModeChanged, super.key});
+  const AuthRouter({
+    required this.riderTabsKey,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+    super.key,
+  });
 
+  final GlobalKey<_RiderTabsState> riderTabsKey;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
 
@@ -140,6 +154,7 @@ class AuthRouter extends StatelessWidget {
         }
         if (snapshot.data == null) return AuthPage(authService: auth);
         return RiderTabs(
+          key: riderTabsKey,
           authService: auth,
           themeMode: themeMode,
           onThemeModeChanged: onThemeModeChanged,
@@ -203,6 +218,11 @@ class RiderTabs extends StatefulWidget {
 class _RiderTabsState extends State<RiderTabs> {
   int _tab = 0;
 
+  void selectTab(int index) {
+    if (!mounted || index < 0 || index > 3) return;
+    setState(() => _tab = index);
+  }
+
   void _openSettings() {
     Navigator.push(
       context,
@@ -243,7 +263,7 @@ class _RiderTabsState extends State<RiderTabs> {
             children: [
               const HomePage(),
               const RideHistoryPage(),
-              const AlertsPage(),
+              AlertsPage(onOpenRideHistory: () => setState(() => _tab = 1)),
               ProfilePage(
                 onOpenSettings: _openSettings,
                 onOpenRideHistory: () => setState(() => _tab = 1),

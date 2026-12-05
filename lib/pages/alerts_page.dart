@@ -8,7 +8,9 @@ import '../widgets/app_header.dart';
 import 'ride_history_page.dart';
 
 class AlertsPage extends StatefulWidget {
-  const AlertsPage({super.key});
+  const AlertsPage({this.onOpenRideHistory, super.key});
+
+  final VoidCallback? onOpenRideHistory;
 
   @override
   State<AlertsPage> createState() => _AlertsPageState();
@@ -58,10 +60,14 @@ class _AlertsPageState extends State<AlertsPage> {
 
     final type = data['type'] as String?;
     if (type == 'ride_update') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const RideHistoryPage()),
-      );
+      if (widget.onOpenRideHistory != null) {
+        widget.onOpenRideHistory!();
+      } else {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const RideHistoryPage()),
+        );
+      }
     }
   }
 

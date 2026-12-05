@@ -11,7 +11,7 @@ plugins {
 
 configure<ApplicationExtension> {
     namespace = "com.example.ridemaxxing_client"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
