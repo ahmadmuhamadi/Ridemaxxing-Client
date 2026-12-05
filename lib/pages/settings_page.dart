@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/fcm_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_header.dart';
 import '../widgets/settings_page_widgets.dart';
@@ -35,6 +36,17 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
     _themeMode = widget.themeMode;
+    _loadNotificationPreferences();
+  }
+
+  Future<void> _loadNotificationPreferences() async {
+    final prefs = await FcmService.instance.loadNotificationPreferences();
+    if (!mounted) return;
+    setState(() {
+      _rideUpdates = prefs.rideUpdates;
+      _messages = prefs.messages;
+      _deals = prefs.deals;
+    });
   }
 
   @override
@@ -117,20 +129,34 @@ class _SettingsPageState extends State<SettingsPage> {
                       icon: Icons.directions_car_outlined,
                       title: 'Ride updates',
                       value: _rideUpdates,
-                      onChanged: (value) =>
-                          setState(() => _rideUpdates = value),
+                      onChanged: (value) {
+                        setState(() => _rideUpdates = value);
+                        FcmService.instance.updateNotificationPreference(
+                          rideUpdates: value,
+                        );
+                      },
                     ),
                     SettingsSwitchItem(
                       icon: Icons.chat_bubble_outline,
                       title: 'Messages',
                       value: _messages,
-                      onChanged: (value) => setState(() => _messages = value),
+                      onChanged: (value) {
+                        setState(() => _messages = value);
+                        FcmService.instance.updateNotificationPreference(
+                          messages: value,
+                        );
+                      },
                     ),
                     SettingsSwitchItem(
                       icon: Icons.local_offer_outlined,
                       title: 'Deals',
                       value: _deals,
-                      onChanged: (value) => setState(() => _deals = value),
+                      onChanged: (value) {
+                        setState(() => _deals = value);
+                        FcmService.instance.updateNotificationPreference(
+                          deals: value,
+                        );
+                      },
                       last: true,
                     ),
                   ]),

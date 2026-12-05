@@ -102,3 +102,9 @@ app.*.map.json
 serviceAccountKey*.json
 firebase-debug.log
 firebase-debug.*.log
+
+# Firebase Functions & Local POC Scripts
+functions/node_modules/
+functions/lib/
+scripts/node_modules/
+scripts/serviceAccountKey.json

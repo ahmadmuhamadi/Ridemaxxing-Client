@@ -1,8 +1,14 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 
 import 'firebase_options.dart';
 import 'services/auth_service.dart';
+import 'services/fcm_service.dart';
+import 'pages/alerts_page.dart';
 import 'pages/auth_page.dart';
 import 'pages/home_page.dart';
 import 'pages/profile_page.dart';
@@ -18,6 +24,7 @@ Future<void> main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    await FcmService.instance.initialize();
     firebaseReady = true;
   } catch (error) {
     debugPrint('Firebase initialization failed: $error');
@@ -35,18 +42,85 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
+  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  final GlobalKey<_RiderTabsState> _riderTabsKey = GlobalKey<_RiderTabsState>();
   ThemeMode _themeMode = ThemeMode.system;
+  StreamSubscription<RemoteMessage>? _foregroundMessageSub;
+  StreamSubscription<Map<String, dynamic>>? _notificationTapSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _foregroundMessageSub = FcmService.instance.foregroundMessages.listen(
+      _showForegroundNotification,
+    );
+    _notificationTapSub = FcmService.instance.notificationTaps.listen(
+      _handleNotificationTap,
+    );
+  }
+
+  @override
+  void dispose() {
+    _foregroundMessageSub?.cancel();
+    _notificationTapSub?.cancel();
+    super.dispose();
+  }
+
+  void _showForegroundNotification(RemoteMessage message) {
+    final notification = message.notification;
+    final title = notification?.title ?? message.data['title'] as String?;
+    final body = notification?.body ?? message.data['body'] as String?;
+    if (title == null && body == null) return;
+
+    final text = [title, body].whereType<String>().join(': ');
+    _scaffoldMessengerKey.currentState?.showSnackBar(
+      SnackBar(content: Text(text)),
+    );
+  }
+
+  void _handleNotificationTap(Map<String, dynamic> data) {
+    final type = data['type'] as String?;
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+
+    switch (type) {
+      case 'ride_update':
+        navigator.popUntil((route) => route.isFirst);
+        final tabsState = _riderTabsKey.currentState;
+        if (tabsState != null) {
+          tabsState.selectTab(1);
+        } else {
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const RideHistoryPage()),
+          );
+        }
+      case 'message':
+      case 'deal':
+      default:
+        final title = data['title'] as String? ?? 'Notification';
+        final body = data['body'] as String? ?? '';
+        final text = body.isEmpty ? title : '$title: $body';
+        _scaffoldMessengerKey.currentState?.showSnackBar(
+          SnackBar(content: Text(text)),
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'RideMaxxing',
+      navigatorKey: _navigatorKey,
+      scaffoldMessengerKey: _scaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),
       themeMode: _themeMode,
       home: widget.firebaseReady
           ? AuthRouter(
+              riderTabsKey: _riderTabsKey,
               themeMode: _themeMode,
               onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
             )
@@ -56,8 +130,14 @@ class _MyAppState extends State<MyApp> {
 }
 
 class AuthRouter extends StatelessWidget {
-  const AuthRouter({required this.themeMode, required this.onThemeModeChanged, super.key});
+  const AuthRouter({
+    required this.riderTabsKey,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+    super.key,
+  });
 
+  final GlobalKey<_RiderTabsState> riderTabsKey;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
 
@@ -74,6 +154,7 @@ class AuthRouter extends StatelessWidget {
         }
         if (snapshot.data == null) return AuthPage(authService: auth);
         return RiderTabs(
+          key: riderTabsKey,
           authService: auth,
           themeMode: themeMode,
           onThemeModeChanged: onThemeModeChanged,
@@ -137,6 +218,11 @@ class RiderTabs extends StatefulWidget {
 class _RiderTabsState extends State<RiderTabs> {
   int _tab = 0;
 
+  void selectTab(int index) {
+    if (!mounted || index < 0 || index > 3) return;
+    setState(() => _tab = index);
+  }
+
   void _openSettings() {
     Navigator.push(
       context,
@@ -147,6 +233,7 @@ class _RiderTabsState extends State<RiderTabs> {
           onThemeModeChanged: widget.onThemeModeChanged,
           onSignOut: () async {
             Navigator.pop(context);
+            await FcmService.instance.removeTokenFromUser();
             await widget.authService.signOut();
           },
         ),
@@ -156,25 +243,35 @@ class _RiderTabsState extends State<RiderTabs> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      extendBody: true,
-      bottomNavigationBar: RiderTabBar(
-        current: _tab,
-        onTap: (i) {
-          if (i != 2) setState(() => _tab = i);
-        },
-      ),
-      body: IndexedStack(
-        index: _tab == 3 ? 2 : _tab,
-        children: [
-          const HomePage(),
-          const RideHistoryPage(),
-          ProfilePage(
-            onOpenSettings: _openSettings,
-            onOpenRideHistory: () => setState(() => _tab = 1),
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FcmService.instance.notificationsStream(),
+      builder: (context, snapshot) {
+        final unreadAlerts = snapshot.data?.docs
+                .where((d) => d.data()['read'] != true)
+                .length ??
+            0;
+
+        return Scaffold(
+          extendBody: true,
+          bottomNavigationBar: RiderTabBar(
+            current: _tab,
+            unreadAlerts: unreadAlerts,
+            onTap: (i) => setState(() => _tab = i),
           ),
-        ],
-      ),
+          body: IndexedStack(
+            index: _tab,
+            children: [
+              const HomePage(),
+              const RideHistoryPage(),
+              AlertsPage(onOpenRideHistory: () => setState(() => _tab = 1)),
+              ProfilePage(
+                onOpenSettings: _openSettings,
+                onOpenRideHistory: () => setState(() => _tab = 1),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

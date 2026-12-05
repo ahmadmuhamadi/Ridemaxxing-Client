@@ -8,5 +8,13 @@ service cloud.firestore {
       allow read, update, delete: if request.auth != null
                                   && request.auth.uid == userId;
     }
+
+    match /notifications/{notificationId} {
+      allow create: if request.auth != null
+                    && request.resource.data.senderId == request.auth.uid
+                    && request.resource.data.recipientId is string;
+      allow read, update, delete: if request.auth != null
+                                  && resource.data.recipientId == request.auth.uid;
+    }
   }
 }

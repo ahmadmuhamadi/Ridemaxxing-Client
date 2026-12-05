@@ -31,6 +31,12 @@ class AuthService {
       'uid': user.uid,
       'displayName': displayName,
       'email': user.email,
+      'fcmTokens': <String>[],
+      'notificationPreferences': {
+        'rideUpdates': true,
+        'messages': true,
+        'deals': false,
+      },
       'createdAt': FieldValue.serverTimestamp(),
     });
   }
