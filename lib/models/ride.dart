@@ -41,29 +41,6 @@ class Ride {
       .take(2)
       .map((p) => p[0].toUpperCase())
       .join();
-
-  factory Ride.fromJson(Map<String, dynamic> json) {
-    TimeOfDay time(String s) {
-      final [h, m] = s.split(':').map(int.parse).toList();
-      return TimeOfDay(hour: h, minute: m);
-    }
-
-    return Ride(
-      id: json['id'] as String,
-      departure: time(json['departure'] as String),
-      arrival: time(json['arrival'] as String),
-      pickup: json['pickup'] as String,
-      dropoff: json['dropoff'] as String,
-      driverName: json['driverName'] as String,
-      rating: (json['rating'] as num).toDouble(),
-      car: json['car'] as String,
-      seatsLeft: json['seatsLeft'] as int,
-      price: json['price'] as int,
-      instantBook: json['instantBook'] as bool? ?? false,
-      petsOk: json['petsOk'] as bool? ?? false,
-      womanDriver: json['womanDriver'] as bool? ?? false,
-    );
-  }
 }
 
 /// "7:45" style clock time, no AM/PM.
