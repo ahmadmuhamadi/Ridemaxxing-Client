@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../services/fcm_service.dart';
@@ -18,32 +17,6 @@ class AlertsPage extends StatefulWidget {
 }
 
 class _AlertsPageState extends State<AlertsPage> {
-  bool _sendingTest = false;
-
-  Future<void> _sendTestNotification() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) {
-      _showMessage('Sign in first to test notifications.');
-      return;
-    }
-
-    setState(() => _sendingTest = true);
-    try {
-      await FcmService.instance.sendNotificationToUser(
-        recipientId: uid,
-        title: 'Test ride update',
-        body: 'Your driver is 3 minutes away.',
-        type: 'ride_update',
-        data: const {'type': 'ride_update'},
-      );
-      _showMessage('Test notification added to Alerts.');
-    } catch (error) {
-      _showMessage('Failed to send test notification: $error');
-    } finally {
-      if (mounted) setState(() => _sendingTest = false);
-    }
-  }
-
   Future<void> _markAllAsRead(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
   ) async {
@@ -60,7 +33,7 @@ class _AlertsPageState extends State<AlertsPage> {
     }
 
     final type = data['type'] as String?;
-    if (type == 'ride_update') {
+    if (type == FcmService.typeRideUpdate) {
       if (widget.onOpenRideHistory != null) {
         widget.onOpenRideHistory!();
       } else {
@@ -70,11 +43,6 @@ class _AlertsPageState extends State<AlertsPage> {
         );
       }
     }
-  }
-
-  void _showMessage(String text) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   @override
@@ -92,13 +60,9 @@ class _AlertsPageState extends State<AlertsPage> {
             children: [
               AlertsHeader(
                 hasUnread: hasUnread,
-                sendingTest: _sendingTest,
                 onMarkAllRead: () => _markAllAsRead(docs),
-                onSendTest: _sendTestNotification,
               ),
-              Expanded(
-                child: _buildBody(context, snapshot, docs),
-              ),
+              Expanded(child: _buildBody(context, snapshot, docs)),
             ],
           );
         },
@@ -145,10 +109,7 @@ class _AlertsPageState extends State<AlertsPage> {
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
         final doc = docs[index];
-        return AlertCard(
-          data: doc.data(),
-          onTap: () => _onTapAlert(doc),
-        );
+        return AlertCard(data: doc.data(), onTap: () => _onTapAlert(doc));
       },
     );
   }

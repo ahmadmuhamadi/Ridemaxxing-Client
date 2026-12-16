@@ -86,7 +86,7 @@ class _MyAppState extends State<MyApp> {
     if (navigator == null) return;
 
     switch (type) {
-      case 'ride_update':
+      case FcmService.typeRideUpdate:
         navigator.popUntil((route) => route.isFirst);
         final tabsState = _riderTabsKey.currentState;
         if (tabsState != null) {
@@ -96,8 +96,6 @@ class _MyAppState extends State<MyApp> {
             MaterialPageRoute(builder: (_) => const RideHistoryPage()),
           );
         }
-      case 'message':
-      case 'deal':
       default:
         final title = data['title'] as String? ?? 'Notification';
         final body = data['body'] as String? ?? '';

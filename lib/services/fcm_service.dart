@@ -85,6 +85,11 @@ class FcmService {
   static const String topicMessages = 'messages';
   static const String topicDeals = 'deals';
 
+  /// Values of the `type` field on `notifications/{id}` documents.
+  static const String typeRideUpdate = 'ride_update';
+  static const String typeMessage = 'message';
+  static const String typeDeal = 'deal';
+
   static const AndroidNotificationChannel _defaultChannel =
       AndroidNotificationChannel(
         'ridemaxxing_notifications',
@@ -479,7 +484,7 @@ class FcmService {
     required String recipientId,
     required String title,
     required String body,
-    String type = 'message',
+    String type = typeMessage,
     Map<String, String> data = const {},
   }) async {
     final senderId = _auth.currentUser?.uid;

@@ -1,21 +1,18 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../services/fcm_service.dart';
 import '../theme/app_theme.dart';
 
 class AlertsHeader extends StatelessWidget {
   const AlertsHeader({
     required this.hasUnread,
-    required this.sendingTest,
     required this.onMarkAllRead,
-    required this.onSendTest,
     super.key,
   });
 
   final bool hasUnread;
-  final bool sendingTest;
   final VoidCallback onMarkAllRead;
-  final VoidCallback onSendTest;
 
   @override
   Widget build(BuildContext context) {
@@ -41,36 +38,9 @@ class AlertsHeader extends StatelessWidget {
               onPressed: onMarkAllRead,
               child: Text(
                 'Mark all read',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: c.primary,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w600, color: c.primary),
               ),
             ),
-          const SizedBox(width: 4),
-          FilledButton.tonalIcon(
-            onPressed: sendingTest ? null : onSendTest,
-            icon: sendingTest
-                ? SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: c.primary,
-                    ),
-                  )
-                : const Icon(Icons.notifications_active_outlined, size: 16),
-            label: const Text('Send test'),
-            style: FilledButton.styleFrom(
-              backgroundColor: c.primarySoft,
-              foregroundColor: c.primary,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              textStyle: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -95,11 +65,7 @@ class AlertsEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.notifications_none_rounded,
-              size: 48,
-              color: c.muted,
-            ),
+            Icon(Icons.notifications_none_rounded, size: 48, color: c.muted),
             const SizedBox(height: 12),
             Text(
               'No alerts yet',
@@ -111,7 +77,7 @@ class AlertsEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Ride updates, messages, and deals will appear here. Tap "Send test" above to try one now.',
+              'Ride updates, messages, and deals will appear here.',
               textAlign: TextAlign.center,
               style: TextStyle(color: c.muted),
             ),
@@ -123,11 +89,7 @@ class AlertsEmptyState extends StatelessWidget {
 }
 
 class AlertCard extends StatelessWidget {
-  const AlertCard({
-    required this.data,
-    required this.onTap,
-    super.key,
-  });
+  const AlertCard({required this.data, required this.onTap, super.key});
 
   final Map<String, dynamic> data;
   final VoidCallback onTap;
@@ -142,9 +104,9 @@ class AlertCard extends StatelessWidget {
     final createdAt = (data['createdAt'] as Timestamp?)?.toDate();
 
     final icon = switch (type) {
-      'ride_update' => Icons.directions_car_outlined,
-      'message' => Icons.chat_bubble_outline,
-      'deal' => Icons.local_offer_outlined,
+      FcmService.typeRideUpdate => Icons.directions_car_outlined,
+      FcmService.typeMessage => Icons.chat_bubble_outline,
+      FcmService.typeDeal => Icons.local_offer_outlined,
       _ => Icons.notifications_none,
     };
 
@@ -186,8 +148,9 @@ class AlertCard extends StatelessWidget {
                             title,
                             style: TextStyle(
                               fontSize: 15,
-                              fontWeight:
-                                  isRead ? FontWeight.w600 : FontWeight.w700,
+                              fontWeight: isRead
+                                  ? FontWeight.w600
+                                  : FontWeight.w700,
                               color: c.ink,
                             ),
                           ),
@@ -195,10 +158,7 @@ class AlertCard extends StatelessWidget {
                         if (createdAt != null)
                           Text(
                             _formatRelativeTime(createdAt),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: c.muted,
-                            ),
+                            style: TextStyle(fontSize: 12, color: c.muted),
                           ),
                       ],
                     ),
@@ -206,10 +166,7 @@ class AlertCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         body,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          color: c.muted,
-                        ),
+                        style: TextStyle(fontSize: 13.5, color: c.muted),
                       ),
                     ],
                   ],

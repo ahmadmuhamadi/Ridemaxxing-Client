@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'fcm_service.dart';
+
 class AuthService {
   AuthService({FirebaseAuth? auth, FirebaseFirestore? firestore})
     : _auth = auth ?? FirebaseAuth.instance,
@@ -32,11 +34,7 @@ class AuthService {
       'displayName': displayName,
       'email': user.email,
       'fcmTokens': <String>[],
-      'notificationPreferences': {
-        'rideUpdates': true,
-        'messages': true,
-        'deals': false,
-      },
+      'notificationPreferences': const NotificationPreferences().toMap(),
       'createdAt': FieldValue.serverTimestamp(),
     });
   }
