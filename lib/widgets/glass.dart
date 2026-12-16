@@ -10,6 +10,7 @@ class Glass extends StatelessWidget {
     this.radius = Radii.card,
     this.padding = EdgeInsets.zero,
     this.topOnly = false,
+    this.borderColor,
     super.key,
   });
 
@@ -17,6 +18,7 @@ class Glass extends StatelessWidget {
   final double radius;
   final EdgeInsets padding;
   final bool topOnly;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +35,7 @@ class Glass extends StatelessWidget {
           decoration: BoxDecoration(
             color: c.glass,
             borderRadius: r,
-            border: Border.all(color: c.edge),
+            border: Border.all(color: borderColor ?? c.edge),
           ),
           child: child,
         ),

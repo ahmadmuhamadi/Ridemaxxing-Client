@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/ride_colors.dart';
+import '../theme/app_theme.dart';
 
 class RideAppBar extends StatelessWidget implements PreferredSizeWidget {
   const RideAppBar({
@@ -26,9 +26,10 @@ class RideAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return AppBar(
       toolbarHeight: preferredSize.height,
-      backgroundColor: RideColors.cream,
+      backgroundColor: colors.bg,
       elevation: 0,
       scrolledUnderElevation: 0,
       leadingWidth: 62,
@@ -36,13 +37,13 @@ class RideAppBar extends StatelessWidget implements PreferredSizeWidget {
         padding: const EdgeInsets.all(8),
         child: Image.asset('assets/images/Route66.png', fit: BoxFit.contain),
       ),
-      title: const Text(
+      title: Text(
         'Ride\nmaxxing',
         style: TextStyle(
           fontFamily: 'Rye',
           fontSize: 19,
           height: 1.05,
-          color: RideColors.asphalt,
+          color: colors.ink,
         ),
       ),
       actions: showAction
@@ -56,32 +57,32 @@ class RideAppBar extends StatelessWidget implements PreferredSizeWidget {
                         icon: Icon(
                           actionIcon,
                           size: 28,
-                          color: RideColors.asphalt,
+                          color: colors.ink,
                         ),
                       )
                     : showBackArrow
-                    ? const Icon(
+                    ? Icon(
                         Icons.arrow_back,
                         size: 28,
-                        color: RideColors.asphalt,
+                        color: colors.ink,
                       )
                     : Container(
                         width: 44,
                         height: 44,
-                        decoration: const BoxDecoration(
-                          color: RideColors.turquoise,
+                        decoration: BoxDecoration(
+                          color: colors.primary,
                           shape: BoxShape.circle,
                           border: Border.fromBorderSide(
-                            BorderSide(color: RideColors.mustard, width: 3),
+                            BorderSide(color: colors.gold, width: 3),
                           ),
                         ),
                         alignment: Alignment.center,
-                        child: const Text(
+                        child: Text(
                           'WW',
                           style: TextStyle(
                             fontFamily: 'Rye',
                             fontSize: 14,
-                            color: RideColors.asphalt,
+                            color: colors.ink,
                           ),
                         ),
                       ),

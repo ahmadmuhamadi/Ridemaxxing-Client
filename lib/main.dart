@@ -25,10 +25,17 @@ Future<void> main() async {
   runApp(MyApp(firebaseReady: firebaseReady));
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({required this.firebaseReady, super.key});
 
   final bool firebaseReady;
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  ThemeMode _themeMode = ThemeMode.system;
 
   @override
   Widget build(BuildContext context) {
@@ -37,8 +44,15 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),
+      themeMode: _themeMode,
       home: SplashGate(
-        child: firebaseReady ? const AuthRouter() : const FirebaseSetupPage(),
+        child: widget.firebaseReady
+            ? AuthRouter(
+                themeMode: _themeMode,
+                onThemeModeChanged: (mode) =>
+                    setState(() => _themeMode = mode),
+              )
+            : const FirebaseSetupPage(),
       ),
     );
   }
@@ -112,7 +126,10 @@ class _SplashGateState extends State<SplashGate> {
 }
 
 class AuthRouter extends StatelessWidget {
-  const AuthRouter({super.key});
+  const AuthRouter({required this.themeMode, required this.onThemeModeChanged, super.key});
+
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +143,11 @@ class AuthRouter extends StatelessWidget {
           );
         }
         if (snapshot.data == null) return AuthPage(authService: auth);
-        return RiderTabs(authService: auth);
+        return RiderTabs(
+          authService: auth,
+          themeMode: themeMode,
+          onThemeModeChanged: onThemeModeChanged,
+        );
       },
     );
   }
@@ -173,9 +194,11 @@ class FirebaseSetupPage extends StatelessWidget {
 }
 
 class RiderTabs extends StatefulWidget {
-  const RiderTabs({required this.authService, super.key});
+  const RiderTabs({required this.authService, required this.themeMode, required this.onThemeModeChanged, super.key});
 
   final AuthService authService;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   @override
   State<RiderTabs> createState() => _RiderTabsState();
@@ -190,6 +213,8 @@ class _RiderTabsState extends State<RiderTabs> {
       MaterialPageRoute(
         builder: (context) => SettingsPage(
           onBack: () => Navigator.pop(context),
+          themeMode: widget.themeMode,
+          onThemeModeChanged: widget.onThemeModeChanged,
           onSignOut: () async {
             Navigator.pop(context);
             await widget.authService.signOut();
@@ -215,7 +240,10 @@ class _RiderTabsState extends State<RiderTabs> {
           _tabPage(1, const RideHistoryPage()),
           _tabPage(
             2,
-            ProfilePage(onOpenSettings: _openSettings),
+            ProfilePage(
+              onOpenSettings: _openSettings,
+              onOpenRideHistory: () => setState(() => _tab = 1),
+            ),
           ),
         ],
       ),
