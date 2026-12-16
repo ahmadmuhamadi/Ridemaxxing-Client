@@ -1,5 +1,31 @@
 # Ridemaxxing-Client
 
+## Build & run (any OS)
+
+One script for Linux, Windows and macOS. It needs only Flutter (which ships Dart) and the Android SDK.
+
+```sh
+./dev            # Linux / macOS
+dev              # Windows (cmd or PowerShell: .\dev)
+```
+
+It finds your Android SDK, uses an already-running emulator/phone if there is one, otherwise boots an AVD, waits for it to finish booting, then runs `flutter run` (hot reload works as usual).
+
+| Command | What it does |
+| --- | --- |
+| `dev` / `dev run` | ensure emulator → `flutter run` |
+| `dev build` | `flutter build apk --debug` (`--release` for release) |
+| `dev emulator` | only start the emulator and wait for boot |
+| `dev devices` | list connected devices and available AVDs |
+
+Options: `--avd <name>` (or set `RIDEMAXXING_AVD`), `--release`, `--cold` (cold boot), `--timeout <sec>`, `--no-gpu-hint`. Anything after `--` goes straight to flutter, e.g. `./dev -- --flavor dev`.
+
+**No hardcoded SDK versions.** Before `build`/`run`, the script reads which `compileSdk` and NDK *your* installed Flutter wants. It installs any that are missing via `sdkmanager` and accepts the licenses (`dev setup` does only this step). For that you need "Android SDK Command-line Tools" ticked in Android Studio → SDK Manager → SDK Tools. The AGP and Kotlin versions in `android/settings.gradle.kts` work the same way: they use the higher of a floor and the minimum your Flutter requires. So teammates on different Flutter versions can all build without editing configs. The Gradle wrapper version is the one thing that stays in a committed file. The script tells you if it's too old for your Flutter.
+
+On Linux laptops with NVIDIA + integrated graphics, the script automatically runs the emulator on the NVIDIA GPU (the same thing `prime-run` does). Without this, the emulator falls back to slow software rendering.
+
+**Emulator stuck on a black screen or `unauthorized`?** Your Android Emulator is older than the system image. Update it (Android Studio → SDK Manager → SDK Tools → Android Emulator, or `sdkmanager emulator`) and run `dev --cold`.
+
 ## Firebase authentication setup
 
 The app uses Firebase Authentication for email/password accounts and Cloud Firestore for each account's basic profile document (`users/{uid}`). Passwords are handled by Firebase Authentication and are never written to Firestore.
