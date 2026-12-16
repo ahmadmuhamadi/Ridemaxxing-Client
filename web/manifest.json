@@ -1,11 +1,11 @@
 {
-    "name": "ridemaxxing_client",
-    "short_name": "ridemaxxing_client",
+    "name": "Ridemaxxing",
+    "short_name": "Ridemaxxing",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F2F3F5",
+    "theme_color": "#F2F3F5",
+    "description": "Ridemaxxing rides.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
