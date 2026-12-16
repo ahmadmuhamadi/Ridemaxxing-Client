@@ -33,11 +33,80 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'RideMaxxing',
+      title: 'Ridemaxxing',
       debugShowCheckedModeBanner: false,
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),
-      home: firebaseReady ? const AuthRouter() : const FirebaseSetupPage(),
+      home: SplashGate(
+        child: firebaseReady ? const AuthRouter() : const FirebaseSetupPage(),
+      ),
+    );
+  }
+}
+
+class SplashGate extends StatefulWidget {
+  const SplashGate({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<SplashGate> createState() => _SplashGateState();
+}
+
+class _SplashGateState extends State<SplashGate> {
+  bool _showSplash = true;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(const Duration(milliseconds: 1800), () {
+      if (mounted) setState(() => _showSplash = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 450),
+      child: _showSplash
+          ? Scaffold(
+              key: const ValueKey('splash'),
+              backgroundColor: colors.bg,
+              body: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.72, end: 1),
+                      duration: const Duration(milliseconds: 700),
+                      curve: Curves.easeOutBack,
+                      builder: (context, scale, child) => Opacity(
+                        opacity: scale.clamp(0.0, 1.0).toDouble(),
+                        child: Transform.scale(scale: scale, child: child),
+                      ),
+                      child: Image.asset(
+                        'assets/images/Route66.png',
+                        width: 190,
+                        height: 210,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    Text(
+                      'Ridemaxxing',
+                      style: TextStyle(
+                        color: colors.ink,
+                        fontSize: 27,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : KeyedSubtree(key: const ValueKey('app'), child: widget.child),
     );
   }
 }
@@ -140,13 +209,37 @@ class _RiderTabsState extends State<RiderTabs> {
           if (i != 2) setState(() => _tab = i);
         },
       ),
-      body: IndexedStack(
-        index: _tab == 3 ? 2 : _tab,
+      body: Stack(
         children: [
-          const HomePage(),
-          const RideHistoryPage(),
-          ProfilePage(onOpenSettings: _openSettings),
+          _tabPage(0, const HomePage()),
+          _tabPage(1, const RideHistoryPage()),
+          _tabPage(
+            2,
+            ProfilePage(onOpenSettings: _openSettings),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _tabPage(int index, Widget child) {
+    final active = (_tab == 3 ? 2 : _tab) == index;
+    return Positioned.fill(
+      child: IgnorePointer(
+        ignoring: !active,
+        child: TickerMode(
+          enabled: active,
+          child: AnimatedSlide(
+            offset: active ? Offset.zero : const Offset(0, 0.035),
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+            child: AnimatedOpacity(
+              opacity: active ? 1 : 0,
+              duration: const Duration(milliseconds: 250),
+              child: child,
+            ),
+          ),
+        ),
       ),
     );
   }
