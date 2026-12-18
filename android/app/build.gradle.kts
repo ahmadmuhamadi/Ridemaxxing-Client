@@ -3,8 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
-    id("kotlin-android")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    // Apply Flutter after AGP so its Android variant APIs are available.
     id("dev.flutter.flutter-gradle-plugin")
     id("com.google.gms.google-services")
 }

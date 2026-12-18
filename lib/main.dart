@@ -109,20 +109,90 @@ class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'RideMaxxing',
+      title: 'Ridemaxxing',
       navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _scaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),
       themeMode: _themeMode,
-      home: widget.firebaseReady
-          ? AuthRouter(
-              riderTabsKey: _riderTabsKey,
-              themeMode: _themeMode,
-              onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
+      home: SplashGate(
+        child: widget.firebaseReady
+            ? AuthRouter(
+                riderTabsKey: _riderTabsKey,
+                themeMode: _themeMode,
+                onThemeModeChanged: (mode) =>
+                    setState(() => _themeMode = mode),
+              )
+            : const FirebaseSetupPage(),
+      ),
+    );
+  }
+}
+
+class SplashGate extends StatefulWidget {
+  const SplashGate({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<SplashGate> createState() => _SplashGateState();
+}
+
+class _SplashGateState extends State<SplashGate> {
+  bool _showSplash = true;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(const Duration(milliseconds: 1800), () {
+      if (mounted) setState(() => _showSplash = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 450),
+      child: _showSplash
+          ? Scaffold(
+              key: const ValueKey('splash'),
+              backgroundColor: colors.bg,
+              body: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.72, end: 1),
+                      duration: const Duration(milliseconds: 700),
+                      curve: Curves.easeOutBack,
+                      builder: (context, scale, child) => Opacity(
+                        opacity: scale.clamp(0.0, 1.0).toDouble(),
+                        child: Transform.scale(scale: scale, child: child),
+                      ),
+                      child: Image.asset(
+                        'assets/images/Route66.png',
+                        width: 190,
+                        height: 210,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    Text(
+                      'Ridemaxxing',
+                      style: TextStyle(
+                        color: colors.ink,
+                        fontSize: 27,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             )
-          : const FirebaseSetupPage(),
+          : KeyedSubtree(key: const ValueKey('app'), child: widget.child),
     );
   }
 }
@@ -227,15 +297,35 @@ class _RiderTabsState extends State<RiderTabs> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => SettingsPage(
-          onBack: () => Navigator.pop(context),
-          themeMode: widget.themeMode,
-          onThemeModeChanged: widget.onThemeModeChanged,
-          onSignOut: () async {
-            Navigator.pop(context);
-            await FcmService.instance.removeTokenFromUser();
-            await widget.authService.signOut();
-          },
+        // Settings is pushed over the tabs, so it carries its own tab bar:
+        // a tap closes Settings and switches the tab underneath.
+        builder: (context) => Scaffold(
+          extendBody: true,
+          body: SettingsPage(
+            onBack: () => Navigator.pop(context),
+            themeMode: widget.themeMode,
+            onThemeModeChanged: widget.onThemeModeChanged,
+            onSignOut: () async {
+              Navigator.pop(context);
+              await FcmService.instance.removeTokenFromUser();
+              await widget.authService.signOut();
+            },
+          ),
+          bottomNavigationBar:
+              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: FcmService.instance.notificationsStream(),
+                builder: (context, snapshot) => RiderTabBar(
+                  current: _tab,
+                  unreadAlerts: snapshot.data?.docs
+                          .where((d) => d.data()['read'] != true)
+                          .length ??
+                      0,
+                  onTap: (i) {
+                    Navigator.pop(context);
+                    setState(() => _tab = i);
+                  },
+                ),
+              ),
         ),
       ),
     );
@@ -259,23 +349,50 @@ class _RiderTabsState extends State<RiderTabs> {
             unreadAlerts: unreadAlerts,
             onTap: (i) => setState(() => _tab = i),
           ),
-          body: IndexedStack(
-            index: _tab,
+          body: Stack(
             children: [
-              const HomePage(),
-              const RideHistoryPage(),
-              if (_alertsOpened)
-                AlertsPage(onOpenRideHistory: () => setState(() => _tab = 1))
-              else
-                const SizedBox.shrink(),
-              ProfilePage(
-                onOpenSettings: _openSettings,
-                onOpenRideHistory: () => setState(() => _tab = 1),
+              _tabPage(0, const HomePage()),
+              _tabPage(1, const RideHistoryPage()),
+              _tabPage(
+                2,
+                _alertsOpened
+                    ? AlertsPage(
+                        onOpenRideHistory: () => setState(() => _tab = 1),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              _tabPage(
+                3,
+                ProfilePage(
+                  onOpenSettings: _openSettings,
+                  onOpenRideHistory: () => setState(() => _tab = 1),
+                ),
               ),
             ],
           ),
         );
       },
+    );
+  }
+
+  Widget _tabPage(int index, Widget child) {
+    final active = _tab == index;
+    return Positioned.fill(
+      child: IgnorePointer(
+        ignoring: !active,
+        child: AnimatedSlide(
+          offset: active ? Offset.zero : const Offset(0, 0.035),
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          child: AnimatedOpacity(
+            opacity: active ? 1 : 0,
+            duration: const Duration(milliseconds: 250),
+            // Pause only the page's own animations: muting the fade itself
+            // froze a hidden tab fully visible on top of the active one.
+            child: TickerMode(enabled: active, child: child),
+          ),
+        ),
+      ),
     );
   }
 }
