@@ -504,16 +504,31 @@ class FcmService {
     });
   }
 
-  /// Streams the signed-in user's notifications ordered newest first.
-  Stream<QuerySnapshot<Map<String, dynamic>>> notificationsStream() {
+  Query<Map<String, dynamic>>? _notificationsQuery() {
     final uid = _auth.currentUser?.uid;
-    if (uid == null) return const Stream.empty();
+    if (uid == null) return null;
 
     return _firestore
         .collection('notifications')
         .where('recipientId', isEqualTo: uid)
-        .orderBy('createdAt', descending: true)
-        .snapshots();
+        .orderBy('createdAt', descending: true);
+  }
+
+  /// Streams the signed-in user's notifications ordered newest first.
+  ///
+  /// Set [includeMetadataChanges] to also get the event fired when cached
+  /// results are confirmed by the server (`metadata.isFromCache` flips).
+  Stream<QuerySnapshot<Map<String, dynamic>>> notificationsStream({
+    bool includeMetadataChanges = false,
+  }) {
+    final query = _notificationsQuery();
+    if (query == null) return const Stream.empty();
+    return query.snapshots(includeMetadataChanges: includeMetadataChanges);
+  }
+
+  /// Fetches notifications from the server; active streams receive the result.
+  Future<void> refreshNotifications() async {
+    await _notificationsQuery()?.get(const GetOptions(source: Source.server));
   }
 
   /// Marks a notification document as read.

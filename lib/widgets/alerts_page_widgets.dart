@@ -199,3 +199,89 @@ class AlertCard extends StatelessWidget {
     return '${diff.inDays}d';
   }
 }
+
+/// Placeholder list shown while alerts load; mirrors [AlertCard] layout.
+class AlertsSkeleton extends StatefulWidget {
+  const AlertsSkeleton({super.key});
+
+  @override
+  State<AlertsSkeleton> createState() => _AlertsSkeletonState();
+}
+
+class _AlertsSkeletonState extends State<AlertsSkeleton>
+    with SingleTickerProviderStateMixin {
+  // Pulses opacity so the placeholder reads as "loading", not as empty cards.
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+    lowerBound: 0.4,
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    // Respect the OS "remove animations" accessibility setting.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse.value = 1;
+      _pulse.stop();
+    }
+    Widget bar(double width, double height) => Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: c.line,
+        borderRadius: BorderRadius.circular(6),
+      ),
+    );
+
+    return FadeTransition(
+      opacity: _pulse,
+      child: ListView.separated(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 16),
+        itemCount: 6,
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (_, _) => Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(Radii.card),
+            border: Border.all(color: c.line),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: c.line,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    bar(140, 14),
+                    const SizedBox(height: 8),
+                    bar(double.infinity, 12),
+                    const SizedBox(height: 6),
+                    bar(90, 10),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -215,6 +215,8 @@ class RiderTabs extends StatefulWidget {
 
 class _RiderTabsState extends State<RiderTabs> {
   int _tab = 0;
+  // Build Alerts on first open so its loading skeleton is seen, not hidden.
+  bool _alertsOpened = false;
 
   void selectTab(int index) {
     if (!mounted || index < 0 || index > 3) return;
@@ -241,6 +243,7 @@ class _RiderTabsState extends State<RiderTabs> {
 
   @override
   Widget build(BuildContext context) {
+    if (_tab == 2) _alertsOpened = true;
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FcmService.instance.notificationsStream(),
       builder: (context, snapshot) {
@@ -261,7 +264,10 @@ class _RiderTabsState extends State<RiderTabs> {
             children: [
               const HomePage(),
               const RideHistoryPage(),
-              AlertsPage(onOpenRideHistory: () => setState(() => _tab = 1)),
+              if (_alertsOpened)
+                AlertsPage(onOpenRideHistory: () => setState(() => _tab = 1))
+              else
+                const SizedBox.shrink(),
               ProfilePage(
                 onOpenSettings: _openSettings,
                 onOpenRideHistory: () => setState(() => _tab = 1),
